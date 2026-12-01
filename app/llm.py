@@ -146,6 +146,19 @@ class DiskCache:
             pass
 
 
+class NullCache(DiskCache):
+    """Cache stand-in that never hits, for `--no-cache` runs and benchmarks."""
+
+    def __init__(self) -> None:
+        pass
+
+    def get(self, key: str) -> str | None:
+        return None
+
+    def put(self, key: str, text: str) -> None:
+        return None
+
+
 _JSON_BLOCK = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 
 

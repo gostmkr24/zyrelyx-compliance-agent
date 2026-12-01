@@ -1,4 +1,4 @@
-"""CLI entry point. ``python -m app.cli check doc.docx -c checklists/...``"""
+﻿"""CLI entry point. ``python -m app.cli check doc.docx -c checklists/...``"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 
 from .checklist import parse_checklist_file
 from .document import parse_bytes
-from .llm import Budget, DiskCache, LLMClient
+from .llm import Budget, LLMClient, NullCache
 from .orchestrator import run
 
 DEFAULT_CHECKLIST = os.path.join(
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
 
     client = LLMClient(
         budget=Budget(max_usd=args.budget, max_calls=args.max_calls),
-        cache=DiskCache(".cache") if not args.no_cache else None,
+        cache=NullCache() if args.no_cache else None,
         offline=args.offline,
     )
 
