@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zyrelyx Compliance Agent</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel-2: #18202f;
+    --line: #253044;
+    --ink: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #4f8cff;
+    --ok: #2ecc8f;
+    --bad: #ff5d5d;
+    --warn: #ffb020;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(1200px 600px at 15% -10%, #17223a 0%, var(--bg) 55%);
+    color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, sans-serif; min-height: 100vh;
+  }
+  header { padding: 26px 32px 10px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .badge { background: #1b2740; border: 1px solid var(--line); color: var(--accent);
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-family: var(--mono); }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 14px 32px 48px; align-items: start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted);
+    margin: 0 0 14px; font-weight: 600; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; }
+  select, input[type=number] { width: 100%; background: var(--panel-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; font-size: 13px; }
+  .drop { margin-top: 6px; border: 1.5px dashed #2f3d55; border-radius: 11px; padding: 22px 14px;
+    text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.hot { border-color: var(--accent); color: var(--ink); background: #16203a; }
+  .drop strong { color: var(--ink); display: block; margin-bottom: 4px; font-size: 14px; }
+  button { width: 100%; margin-top: 16px; background: linear-gradient(180deg, #5b94ff, #3f7ae8);
+    color: #fff; border: 0; border-radius: 9px; padding: 11px; font-size: 14px; font-weight: 600;
+    cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat .v { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .trace { font-family: var(--mono); font-size: 12px; max-height: 230px; overflow: auto; }
+  .trace .row { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; padding: 4px 0;
+    border-bottom: 1px solid #1c2536; }
+  .trace .row:last-child { border: 0; }
+  .trace .st { text-align: center; }
+  .trace .dur { color: var(--muted); }
+  .trace .stage { font-size: 10px; color: #5c6d8a; margin-right: 6px; }
+  .findings { display: flex; flex-direction: column; gap: 10px; }
+  .finding { background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--bad);
+    border-radius: 10px; padding: 13px 15px; }
+  .finding.minor { border-left-color: var(--warn); }
+  .finding .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .finding .rid { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+  .finding .sum { font-weight: 600; margin: 3px 0 6px; font-size: 14px; }
+  .finding .detail { color: var(--muted); font-size: 13px; }
+  .quote { margin: 9px 0 0; padding: 8px 11px; background: #0e1626; border-left: 2px solid #37507a;
+    border-radius: 0 7px 7px 0; font-size: 12.5px; color: #c8d6ea; font-style: italic; }
+  .quote small { display: block; font-style: normal; color: #5c6d8a; font-family: var(--mono);
+    font-size: 10px; margin-top: 4px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+  .tag { font-size: 10.5px; font-family: var(--mono); padding: 2px 7px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); }
+  .tag.ok { color: var(--ok); border-color: #1f5741; background: #12261d; }
+  .tag.bad { color: var(--bad); border-color: #5a2222; background: #261315; }
+  .tag.warn { color: var(--warn); border-color: #5a451c; background: #26200f; }
+  .empty { color: var(--muted); font-size: 13px; padding: 30px 0; text-align: center; }
+  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid #2f3d55;
+    border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite;
+    vertical-align: -2px; margin-right: 7px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  a.dl { display: inline-block; margin-top: 12px; color: var(--accent); font-size: 13px;
+    text-decoration: none; border-bottom: 1px dotted #3a5c99; }
+  .flex { display: flex; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zyrelyx Compliance Agent</h1>
+  <span class="badge">planner → retriever → analyzer → verifier → reporter</span>
+  <span class="sub">проверка документа по чек-листу с цитатами и перепроверкой</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Вход</h2>
+    <label for="cl">Чек-лист</label>
+    <select id="cl"></select>
+
+    <label>Документ (.docx / .pdf / .txt / .md)</label>
+    <div class="drop" id="drop">
+      <strong id="dropTitle">Перетащите файл сюда</strong>
+      <span id="dropHint">или нажмите, чтобы выбрать</span>
+      <input type="file" id="file" accept=".docx,.pdf,.txt,.md" hidden />
+    </div>
+
+    <label for="budget">Лимит расходов, USD</label>
+    <input type="number" id="budget" value="0.5" min="0.01" max="5" step="0.05" />
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <input type="checkbox" id="offline" style="width:auto" /> офлайн-режим (без вызовов модели)
+    </label>
+
+    <button id="go" disabled>Проверить документ</button>
+    <div class="meta" id="meta">готов к запуску</div>
+  </section>
+
+  <section class="card" style="min-height:520px">
+    <h2>Результат</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="s-compliance">—</div><div class="k">соответствие</div></div>
+      <div class="stat"><div class="v" id="s-violations">—</div><div class="k">нарушений</div></div>
+      <div class="stat"><div class="v" id="s-cost">—</div><div class="k">стоимость</div></div>
+    </div>
+
+    <h2 style="margin-top:6px">Трассировка шагов агента</h2>
+    <div class="trace" id="trace"><div class="empty">трасса появится здесь</div></div>
+
+    <h2 style="margin-top:20px">Нарушения</h2>
+    <div class="findings" id="findings"><div class="empty">загрузите документ, чтобы начать</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let file = null, poll = null;
+
+async function loadChecklists() {
+  try {
+    const r = await fetch('/api/checklists');
+    const d = await r.json();
+    $('cl').innerHTML = d.checklists.map(c =>
+      `<option value="${c.file}">${c.title} · ${c.rules} правил</option>`).join('');
+  } catch (e) { $('cl').innerHTML = '<option>чек-листы недоступны</option>'; }
+}
+loadChecklists();
+
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('hot'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('hot'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('hot');
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+$('file').addEventListener('change', (e) => { if (e.target.files.length) setFile(e.target.files[0]); });
+
+function setFile(f) {
+  file = f;
+  $('dropTitle').textContent = f.name;
+  $('dropHint').textContent = (f.size / 1024).toFixed(0) + ' КБ · выбран';
+  $('go').disabled = false;
+  $('meta').textContent = `файл: ${f.name}`;
+}
+
+$('go').addEventListener('click', async () => {
+  if (!file) return;
+  $('go').disabled = true;
+  $('go').innerHTML = '<span class="spin"></span>проверяем';
+  $('trace').innerHTML = '';
+  $('findings').innerHTML = '<div class="empty"><span class="spin"></span>агент работает</div>';
+  ['s-compliance','s-violations','s-cost'].forEach(i => $(i).textContent = '—');
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('checklist', $('cl').value);
+  fd.append('budget', $('budget').value);
+  fd.append('offline', $('offline').checked ? 'true' : 'false');
+
+  try {
+    const r = await fetch('/api/check', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'ошибка');
+    $('meta').textContent = `run ${d.run_id} · ${d.words} слов`;
+    poll = setInterval(() => tick(d.run_id), 400);
+  } catch (e) {
+    $('findings').innerHTML = `<div class="finding">Ошибка: ${e.message}</div>`;
+    $('go').disabled = false; $('go').textContent = 'Проверить документ';
+  }
+});
+
+function rowHtml(t) {
+  const mark = { ok: '·', retried: '↻', failed: '✗', skipped: '–' }[t.status] || '·';
+  const cls = t.status === 'failed' ? 'color:#ff5d5d' : (t.status === 'retried' ? 'color:#ffb020' : '');
+  return `<div class="row"><div class="st" style="${cls}">${mark}</div>
+    <div><span class="stage">${t.stage}</span>${t.step}</div>
+    <div class="dur">${t.duration_ms} ms</div></div>`;
+}
+
+async function tick(id) {
+  const r = await fetch('/api/run/' + id);
+  const s = await r.json();
+  $('trace').innerHTML = s.traces.map(rowHtml).join('') ||
+    '<div class="empty">трасса пуста</div>';
+  $('trace').scrollTop = $('trace').scrollHeight;
+
+  if (s.status === 'done') {
+    clearInterval(poll);
+    render(s.result);
+    $('go').disabled = false; $('go').textContent = 'Проверить другой документ';
+  } else if (s.status === 'error') {
+    clearInterval(poll);
+    $('findings').innerHTML = `<div class="finding">Прогон упал: ${s.error}</div>`;
+    $('go').disabled = false; $('go').textContent = 'Повторить';
+  }
+}
+
+function render(res) {
+  const viol = res.findings.filter(f => f.final_verdict === 'violation');
+  $('s-compliance').textContent = Math.round((1 - viol.length /
+     Math.max(1, res.findings.filter(f => ['pass','violation'].includes(f.final_verdict)).length)) * 100) + '%';
+  $('s-violations').textContent = viol.length;
+  $('s-cost').textContent = '$' + res.stats.cost_usd.toFixed(3);
+
+  if (!viol.length) {
+    $('findings').innerHTML = '<div class="empty">Нарушений не найдено ✅</div>';
+    return;
+  }
+  const order = { critical: 0, major: 1, minor: 2 };
+  viol.sort((a, b) => order[a.finding.severity] - order[b.finding.severity]);
+  $('findings').innerHTML = viol.map(v => {
+    const f = v.finding;
+    const quotes = f.citations.map(c =>
+      `<div class="quote">«${c.quote}»<small>фрагмент ${c.passage_id}</small></div>`).join('');
+    const verified = v.verification
+      ? `<span class="tag ${v.verification.decision === 'reject' ? 'bad' : 'ok'}">
+           перепроверка: ${v.verification.decision}</span>` : '';
+    return `<div class="finding ${f.severity === 'minor' ? 'minor' : ''}">
+      <div class="top"><span class="rid">${f.rule_id}</span>
+        <span class="tag ${f.severity === 'critical' ? 'bad' : 'warn'}">${f.severity}</span></div>
+      <div class="sum">${f.summary}</div>
+      <div class="detail">${f.detail || ''}</div>
+      ${quotes}
+      <div class="tags">${verified}
+        <span class="tag">уверенность ${Math.round(f.confidence * 100)}%</span></div>
+      ${f.suggestion ? `<div class="detail" style="margin-top:8px"><b>Что сделать:</b> ${f.suggestion}</div>` : ''}
+    </div>`;
+  }).join('') + `<div><a class="dl" href="/api/report/${res.run_id}.md" target="_blank">скачать отчёт .md</a>
+    &nbsp;&nbsp;<a class="dl" href="/api/report/${res.run_id}.docx">скачать отчёт .docx</a></div>`;
+}
+</script>
+</body>
+</html>
