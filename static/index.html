@@ -192,8 +192,9 @@ $('go').addEventListener('click', async () => {
 function rowHtml(t) {
   const mark = { ok: '·', retried: '↻', failed: '✗', skipped: '–' }[t.status] || '·';
   const cls = t.status === 'failed' ? 'color:#ff5d5d' : (t.status === 'retried' ? 'color:#ffb020' : '');
+  const tag = t.cache_hit ? ' <span class="tag">кэш</span>' : '';
   return `<div class="row"><div class="st" style="${cls}">${mark}</div>
-    <div><span class="stage">${t.stage}</span>${t.step}</div>
+    <div><span class="stage">${t.stage}</span>${t.step}${tag}</div>
     <div class="dur">${t.duration_ms} ms</div></div>`;
 }
 
@@ -217,8 +218,7 @@ async function tick(id) {
 
 function render(res) {
   const viol = res.findings.filter(f => f.final_verdict === 'violation');
-  $('s-compliance').textContent = Math.round((1 - viol.length /
-     Math.max(1, res.findings.filter(f => ['pass','violation'].includes(f.final_verdict)).length)) * 100) + '%';
+  $('s-compliance').textContent = Math.round((res.compliance_rate ?? 1) * 100) + '%';
   $('s-violations').textContent = viol.length;
   $('s-cost').textContent = '$' + res.stats.cost_usd.toFixed(3);
 

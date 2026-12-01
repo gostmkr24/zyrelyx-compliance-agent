@@ -89,7 +89,11 @@ async def check(
 
     def worker() -> None:
         try:
-            client = LLMClient(budget=Budget(max_usd=budget), cache=DiskCache(".cache"), offline=offline)
+            client = LLMClient(
+                budget=Budget(max_usd=budget),
+                cache=DiskCache(os.getenv("ZYRELYX_CACHE", ".cache")),
+                offline=offline,
+            )
 
             def on_step(trace) -> None:
                 RUNS[run_id]["traces"].append(trace.model_dump())
@@ -103,7 +107,14 @@ async def check(
                 on_step=on_step,
             )
             client.close()
-            RUNS[run_id]["result"] = result.model_dump()
+            payload = result.model_dump()
+            # `final_verdict` and `verified_by` are derived properties, so they
+            # are not part of model_dump(); the UI needs them explicitly.
+            payload["compliance_rate"] = result.compliance_rate
+            for item, verified in zip(payload["findings"], result.findings):
+                item["final_verdict"] = verified.final_verdict
+                item["verified_by"] = verified.verified_by
+            RUNS[run_id]["result"] = payload
             RUNS[run_id]["status"] = "done"
         except Exception as exc:  # noqa: BLE001 - surface the failure to the UI
             RUNS[run_id]["status"] = "error"
